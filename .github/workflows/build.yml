@@ -1,0 +1,29 @@
+name: Build APK
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -q royel_ai_signal_flutter.zip
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Create android project
+        working-directory: royel_ai_signal
+        run: flutter create --platforms=android --org com.royel .
+      - name: Get packages
+        working-directory: royel_ai_signal
+        run: flutter pub get
+      - name: Add permissions
+        working-directory: royel_ai_signal
+        run: |
+          sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/><uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/><uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>\n<application#' android/app/src/main/AndroidManifest.xml
+          sed -i 's#</application>#<service android:name="flutter.overlay.window.flutter_overlay_window.OverlayService" android:exported="false"/></application>#' android/app/src/main/AndroidManifest.xml
+      - name: Build APK
+        working-directory: royel_ai_signal
+        run: flutter build apk --release --dart-define=BACKEND_URL=${{ secrets.BACKEND_URL }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: royel-apk
+          path: royel_ai_signal/build/app/outputs/flutter-apk/app-release.apk
